@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SitePack – Website to WGT/EXE Converter</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; background:#0b0d15; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px; color:#eef3ff; }
+        .card { background:linear-gradient(145deg,#151b2b,#0f1320); border-radius:48px; padding:48px 40px 40px; max-width:780px; width:100%; box-shadow:0 25px 60px rgba(0,0,0,0.85),0 0 0 1px rgba(255,255,255,0.04) inset; }
+        .brand { display:flex; align-items:center; gap:14px; margin-bottom:28px; }
+        .brand-icon { width:52px; height:52px; background:linear-gradient(135deg,#f0b34b,#f7d875); border-radius:18px; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; color:#0b0d15; box-shadow:0 6px 16px rgba(247,216,117,0.25); }
+        .brand h1 { font-size:24px; font-weight:700; letter-spacing:-0.5px; }
+        .brand h1 span { color:#f7d875; }
+        .brand small { display:block; font-size:13px; font-weight:400; color:#8a92b0; letter-spacing:0.3px; }
+        .powered { text-align:right; font-size:12px; font-weight:400; color:#4e5670; letter-spacing:1px; border-bottom:1px solid #1e263a; padding-bottom:18px; margin-bottom:28px; }
+        .powered strong { color:#b7c0e0; font-weight:500; }
+        .input-group { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:24px; }
+        .input-group input { flex:1; min-width:200px; padding:16px 22px; border:2px solid #252e48; border-radius:28px; background:#0b0f1a; color:#eef3ff; font-size:16px; outline:none; transition:border 0.2s,box-shadow 0.2s; }
+        .input-group input::placeholder { color:#4f5a78; }
+        .input-group input:focus { border-color:#f7d875; box-shadow:0 0 0 4px rgba(247,216,117,0.12); }
+        .input-group button { padding:16px 32px; border:none; border-radius:28px; background:linear-gradient(135deg,#f7d875,#e8b84b); color:#0b0d15; font-weight:700; font-size:16px; cursor:pointer; transition:transform 0.15s,box-shadow 0.2s; white-space:nowrap; display:flex; align-items:center; gap:8px; }
+        .input-group button:hover:not(:disabled) { transform:scale(1.02); box-shadow:0 8px 24px rgba(247,216,117,0.30); }
+        .input-group button:disabled { opacity:0.5; pointer-events:none; }
+        .status { min-height:30px; font-size:15px; color:#9aa4c8; margin-bottom:26px; display:flex; align-items:center; gap:12px; }
+        .spinner { display:none; width:22px; height:22px; border:3px solid #252e48; border-top-color:#f7d875; border-radius:50%; animation:spin 0.7s linear infinite; }
+        .status.loading .spinner { display:inline-block; }
+        @keyframes spin { to { transform:rotate(360deg); } }
+        .progress-bar { display:none; width:100%; height:6px; background:#1e263a; border-radius:12px; overflow:hidden; margin:12px 0 18px; }
+        .progress-bar.active { display:block; }
+        .progress-bar .fill { height:100%; width:0%; background:linear-gradient(90deg,#f7d875,#f0b34b); border-radius:12px; transition:width 0.3s; }
+        .actions { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:8px; }
+        .actions .btn { padding:22px 12px; border:none; border-radius:28px; font-weight:700; font-size:18px; cursor:pointer; transition:transform 0.15s,box-shadow 0.2s,opacity 0.2s; display:flex; flex-direction:column; align-items:center; gap:4px; background:#1a2236; color:#b7c0e0; box-shadow:0 4px 12px rgba(0,0,0,0.3); position:relative; overflow:hidden; }
+        .actions .btn .ext { font-size:32px; font-weight:800; line-height:1.2; }
+        .actions .btn .sub { font-size:13px; font-weight:400; opacity:0.7; }
+        .actions .btn.wgt { background:linear-gradient(145deg,#1f2a44,#16202e); color:#b7d0ff; }
+        .actions .btn.wgt:hover:not(:disabled) { transform:translateY(-3px); box-shadow:0 10px 30px rgba(100,150,255,0.20); }
+        .actions .btn.exe { background:linear-gradient(145deg,#2a1f44,#1a142e); color:#d0b7ff; }
+        .actions .btn.exe:hover:not(:disabled) { transform:translateY(-3px); box-shadow:0 10px 30px rgba(180,100,255,0.20); }
+        .actions .btn:disabled { opacity:0.3; cursor:not-allowed; transform:none !important; box-shadow:none !important; }
+        .actions .btn .badge { position:absolute; top:12px; right:16px; font-size:11px; background:rgba(255,255,255,0.06); padding:3px 12px; border-radius:30px; letter-spacing:0.5px; color:#8a92b0; }
+        .note { margin-top:30px; font-size:13px; color:#4f5a78; text-align:center; border-top:1px solid #1a2236; padding-top:22px; line-height:1.6; }
+        .note .api-hint { color:#6a7498; font-size:12px; margin-top:8px; background:#111827; padding:10px 16px; border-radius:30px; display:inline-block; }
+        @media (max-width:520px) { .card { padding:28px 18px 24px; } .actions { grid-template-columns:1fr; } .input-group input { min-width:140px; } .brand h1 { font-size:20px; } }
+    </style>
+</head>
+<body>
+    <div class="card" id="app">
+        <div class="brand">
+            <div class="brand-icon">⚡</div>
+            <div>
+                <h1>Site<span>Pack</span></h1>
+                <small>Full‑site → .WGT (Tizen) · .EXE (Windows)</small>
+            </div>
+        </div>
+        <div class="powered">POWERED BY <strong>WATTRAP INDUSTRIES</strong></div>
+        <div class="input-group">
+            <input id="urlInput" type="url" placeholder="https://example.com" value="https://example.com" spellcheck="false" />
+            <button id="fetchBtn">📥 Fetch Site</button>
+        </div>
+        <div class="status" id="status">
+            <span class="spinner"></span>
+            <span id="statusText">Enter a URL and click Fetch</span>
+        </div>
+        <div class="progress-bar" id="progressBar">
+            <div class="fill" id="progressFill"></div>
+        </div>
+        <div class="actions">
+            <button class="btn wgt" id="wgtBtn" disabled>
+                <span class="badge">Tizen TV</span>
+                <span class="ext">.wgt</span>
+                <span class="sub">Samsung Smart TV Package</span>
+            </button>
+            <button class="btn exe" id="exeBtn" disabled>
+                <span class="badge">Windows</span>
+                <span class="ext">.exe</span>
+                <span class="sub">Standalone Application</span>
+            </button>
+        </div>
+        <div class="note">
+            ⚡ Converts any website into a fully offline app with built‑in ad overlay.
+            <br />
+            <span style="color:#5a6488;">Requires backend API (Node.js + Puppeteer + Electron Builder)</span>
+            <div class="api-hint">
+                🔌 API endpoints: <code>POST /fetch</code> · <code>POST /build-wgt</code> · <code>POST /build-exe</code>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function() {
+            'use strict';
+            const urlInput = document.getElementById('urlInput');
+            const fetchBtn = document.getElementById('fetchBtn');
+            const statusEl = document.getElementById('status');
+            const statusText = document.getElementById('statusText');
+            const progressBar = document.getElementById('progressBar');
+            const progressFill = document.getElementById('progressFill');
+            const wgtBtn = document.getElementById('wgtBtn');
+            const exeBtn = document.getElementById('exeBtn');
+            let currentSiteId = null;
+            let currentTitle = 'website';
+            let isFetching = false;
+            let isBuilding = false;
+            function setStatus(msg, loading = false) {
+                statusText.textContent = msg;
+                statusEl.classList.toggle('loading', loading);
+            }
+            function setProgress(percent) {
+                progressBar.classList.add('active');
+                progressFill.style.width = Math.min(percent, 100) + '%';
+                if (percent >= 100) {
+                    setTimeout(() => {
+                        progressBar.classList.remove('active');
+                        progressFill.style.width = '0%';
+                    }, 1000);
+                }
+            }
+            function setButtonsEnabled(enabled) {
+                wgtBtn.disabled = !enabled;
+                exeBtn.disabled = !enabled;
+            }
+            const API_BASE = ''; // change to your backend URL if needed
+            async function callApi(endpoint, body) {
+                const response = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API error ${response.status}: ${errorText}`);
+                }
+                return await response.json();
+            }
+            async function fetchWebsite(url) {
+                let target = url.trim();
+                if (!/^https?:\/\//i.test(target)) target = 'https://' + target;
+                setStatus(`🌐 Fetching ${target} …`, true);
+                fetchBtn.disabled = true;
+                setButtonsEnabled(false);
+                setProgress(10);
+                try {
+                    const result = await callApi('/fetch', { url: target });
+                    setProgress(80);
+                    currentSiteId = result.siteId;
+                    currentTitle = result.title || 'website';
+                    setStatus(`✅ Fetched "${currentTitle}" (${result.pages || 1} pages, ${result.assets || 0} assets)`, false);
+                    setProgress(100);
+                    setButtonsEnabled(true);
+                } catch (err) {
+                    console.error('Fetch error:', err);
+                    setStatus(`❌ ${err.message || 'Failed to fetch website.'}`, false);
+                    currentSiteId = null;
+                    setButtonsEnabled(false);
+                    setProgress(0);
+                } finally {
+                    fetchBtn.disabled = false;
+                }
+            }
+            async function buildWGT() {
+                if (!currentSiteId) { setStatus('⚠️ No site loaded. Fetch a URL first.', false); return; }
+                if (isBuilding) return;
+                isBuilding = true;
+                setStatus('📦 Building .wgt package …', true);
+                setProgress(10);
+                try {
+                    const result = await callApi('/build-wgt', { siteId: currentSiteId });
+                    setProgress(70);
+                    if (result.downloadUrl) {
+                        window.location.href = result.downloadUrl;
+                        setStatus(`✅ Download started: ${currentTitle}.wgt`, false);
+                    } else if (result.file) {
+                        const link = document.createElement('a');
+                        link.href = `data:application/zip;base64,${result.file}`;
+                        link.download = `${currentTitle}.wgt`;
+                        link.click();
+                        setStatus(`✅ Downloaded ${currentTitle}.wgt`, false);
+                    } else {
+                        throw new Error('No file or download URL returned.');
+                    }
+                    setProgress(100);
+                } catch (err) {
+                    console.error('WGT build error:', err);
+                    setStatus(`❌ ${err.message || 'Failed to build .wgt'}`, false);
+                    setProgress(0);
+                } finally {
+                    isBuilding = false;
+                }
+            }
+            async function buildEXE() {
+                if (!currentSiteId) { setStatus('⚠️ No site loaded. Fetch a URL first.', false); return; }
+                if (isBuilding) return;
+                isBuilding = true;
+                setStatus('📦 Building .exe package …', true);
+                setProgress(10);
+                try {
+                    const result = await callApi('/build-exe', { siteId: currentSiteId });
+                    setProgress(70);
+                    if (result.downloadUrl) {
+                        window.location.href = result.downloadUrl;
+                        setStatus(`✅ Download started: ${currentTitle}.exe`, false);
+                    } else if (result.file) {
+                        const link = document.createElement('a');
+                        link.href = `data:application/octet-stream;base64,${result.file}`;
+                        link.download = `${currentTitle}.exe`;
+                        link.click();
+                        setStatus(`✅ Downloaded ${currentTitle}.exe`, false);
+                    } else {
+                        throw new Error('No file or download URL returned.');
+                    }
+                    setProgress(100);
+                } catch (err) {
+                    console.error('EXE build error:', err);
+                    setStatus(`❌ ${err.message || 'Failed to build .exe'}`, false);
+                    setProgress(0);
+                } finally {
+                    isBuilding = false;
+                }
+            }
+            fetchBtn.addEventListener('click', () => {
+                const url = urlInput.value.trim();
+                if (!url) { setStatus('⚠️ Please enter a website URL.', false); return; }
+                fetchWebsite(url);
+            });
+            urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchBtn.click(); });
+            wgtBtn.addEventListener('click', buildWGT);
+            exeBtn.addEventListener('click', buildEXE);
+            setStatus('🌐 Enter a URL and click Fetch', false);
+            setButtonsEnabled(false);
+            setProgress(0);
+            console.log('⚡ SitePack frontend loaded | Wattrap Industries');
+        })();
+    </script>
+</body>
+</html>
